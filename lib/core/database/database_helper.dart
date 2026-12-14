@@ -26,7 +26,7 @@ class DatabaseHelper {
   static DatabaseHelper instance = DatabaseHelper();
 
   /// Bump this and add a step in [_onUpgrade] whenever the schema changes.
-  static const int _version = 1;
+  static const int _version = 2;
   static const String _fileName = 'fitlog.db';
 
   final String? path;
@@ -86,7 +86,8 @@ class DatabaseHelper {
         name TEXT,
         height REAL,
         fitness_goal TEXT,
-        created_at TEXT
+        created_at TEXT,
+        theme_mode TEXT
       )''');
   }
 
@@ -95,7 +96,12 @@ class DatabaseHelper {
   ///   if (oldVersion < 2) {
   ///     await db.execute('ALTER TABLE activities ADD COLUMN heart_rate INTEGER');
   ///   }
-  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {}
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      // v2: remember the chosen light/dark mode. Existing rows are kept.
+      await db.execute('ALTER TABLE user_profile ADD COLUMN theme_mode TEXT');
+    }
+  }
 
   /// Runs [body] and turns any database/file error into a [DatabaseFailure].
   Future<T> _run<T>(String action, Future<T> Function(Database db) body) async {

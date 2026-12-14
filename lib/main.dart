@@ -5,10 +5,12 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'app/app.dart';
+import 'app/theme_mode.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await _initDatabaseFactory();
+  await loadSavedThemeMode();
   runApp(const FitLogApp());
 }
 

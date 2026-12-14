@@ -6,6 +6,7 @@ class UserProfile {
     this.height,
     this.fitnessGoal,
     required this.createdAt,
+    this.themeMode,
   });
 
   /// There is only ever one profile, so it always uses this id.
@@ -19,12 +20,16 @@ class UserProfile {
   final String? fitnessGoal;
   final DateTime createdAt;
 
+  /// 'system', 'light' or 'dark' (null = system).
+  final String? themeMode;
+
   Map<String, Object?> toMap() => {
     'id': id,
     'name': name,
     'height': height,
     'fitness_goal': fitnessGoal,
     'created_at': createdAt.toIso8601String(),
+    'theme_mode': themeMode,
   };
 
   factory UserProfile.fromMap(Map<String, Object?> map) => UserProfile(
@@ -33,5 +38,6 @@ class UserProfile {
     height: (map['height'] as num?)?.toDouble(),
     fitnessGoal: map['fitness_goal'] as String?,
     createdAt: DateTime.parse(map['created_at'] as String),
+    themeMode: map['theme_mode'] as String?,
   );
 }

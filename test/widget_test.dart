@@ -1,5 +1,7 @@
 import 'package:fitness_app/app/app.dart';
+import 'package:fitness_app/app/theme_mode.dart';
 import 'package:fitness_app/core/database/database_helper.dart';
+import 'package:fitness_app/services/profile_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -23,6 +25,7 @@ void main() {
   });
 
   setUp(() {
+    appThemeMode.value = ThemeMode.system;
     DatabaseHelper.instance = DatabaseHelper(path: inMemoryDatabasePath);
   });
 
@@ -90,6 +93,42 @@ void main() {
     await tester.scrollUntilVisible(find.text('Gym'), 300);
     expect(find.text('Gym'), findsOneWidget);
     expect(find.text('45 min'), findsWidgets);
+  });
+
+  testWidgets('Appearance selector switches to dark mode and saves it', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const FitLogApp());
+    await settle(tester);
+
+    await tester.tap(find.text('Profile'));
+    await settle(tester);
+    await tester.scrollUntilVisible(
+      find.text('Dark'),
+      200,
+      scrollable: find
+          .descendant(of: find.byType(Form), matching: find.byType(Scrollable))
+          .first,
+    );
+    await tester.ensureVisible(find.text('Dark'));
+    await tester.pump();
+    await tester.tap(find.text('Dark'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(appThemeMode.value, ThemeMode.dark);
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.themeMode, ThemeMode.dark);
+
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    // The choice is written to the database.
+    final profile = await tester.runAsync(() => ProfileService().get());
+    expect(profile?.themeMode, 'dark');
   });
 
   testWidgets('running form asks for distance', (tester) async {

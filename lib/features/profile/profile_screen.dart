@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme_mode.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/validators.dart';
@@ -83,6 +84,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           height: parseDecimal(_height.text),
           fitnessGoal: _textOrNull(_goal),
           createdAt: _createdAt ?? DateTime.now(),
+          themeMode: appThemeMode.value.name,
         ),
       );
       _createdAt ??= DateTime.now();
@@ -172,6 +174,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 : const Text('Save profile'),
           ),
           const SizedBox(height: 24),
+          const _AppearanceCard(),
+          const SizedBox(height: 16),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -195,6 +199,64 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Lets the user choose System, Light or Dark. The change applies instantly
+/// and is saved, so it is remembered the next time the app starts.
+class _AppearanceCard extends StatelessWidget {
+  const _AppearanceCard();
+
+  Future<void> _select(BuildContext context, ThemeMode mode) async {
+    try {
+      await setThemeMode(mode);
+    } catch (e) {
+      if (context.mounted) showMessage(context, e.toString());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Appearance', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 12),
+            ValueListenableBuilder<ThemeMode>(
+              valueListenable: appThemeMode,
+              builder: (context, mode, _) => SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<ThemeMode>(
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(
+                      value: ThemeMode.system,
+                      icon: Icon(Icons.brightness_auto),
+                      label: Text('System'),
+                    ),
+                    ButtonSegment(
+                      value: ThemeMode.light,
+                      icon: Icon(Icons.light_mode_outlined),
+                      label: Text('Light'),
+                    ),
+                    ButtonSegment(
+                      value: ThemeMode.dark,
+                      icon: Icon(Icons.dark_mode_outlined),
+                      label: Text('Dark'),
+                    ),
+                  ],
+                  selected: {mode},
+                  onSelectionChanged: (s) => _select(context, s.first),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

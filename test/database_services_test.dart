@@ -226,9 +226,80 @@ void main() {
     expect(all.single.title, 'Saved');
   });
 
+  migrationTests();
+
   test('writes bump the revision so screens can reload', () async {
     final before = db.revision.value;
     await ActivityService(db).add(_activity('A', DateTime(2026, 12, 1)));
     expect(db.revision.value, before + 1);
+  });
+}
+
+void migrationTests() {
+  test('upgrading a version 1 database keeps data and adds theme_mode', () async {
+    final dir = Directory.systemTemp.createTempSync('fitlog_migrate');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final path = p.join(dir.path, 'old.db');
+
+    // Build a database exactly as version 1 of the app created it.
+    final old = await databaseFactory.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 1,
+        onCreate: (db, _) async {
+          await db.execute(
+            'CREATE TABLE activities (id INTEGER PRIMARY KEY AUTOINCREMENT, '
+            'title TEXT NOT NULL, type TEXT NOT NULL, date TEXT NOT NULL, '
+            'duration INTEGER NOT NULL, distance REAL, calories INTEGER, '
+            'notes TEXT, created_at TEXT NOT NULL)',
+          );
+          await db.execute(
+            'CREATE TABLE body_measurements (id INTEGER PRIMARY KEY '
+            'AUTOINCREMENT, weight REAL NOT NULL, height REAL, body_fat REAL, '
+            'recorded_at TEXT NOT NULL)',
+          );
+          await db.execute(
+            'CREATE TABLE user_profile (id INTEGER PRIMARY KEY, name TEXT, '
+            'height REAL, fitness_goal TEXT, created_at TEXT)',
+          );
+          await db.insert('user_profile', {
+            'id': 1,
+            'name': 'Ata',
+            'height': 175.0,
+            'fitness_goal': 'Run 10k',
+            'created_at': '2026-01-01T00:00:00.000',
+          });
+          await db.insert('activities', {
+            'title': 'Old run',
+            'type': 'running',
+            'date': '2026-01-02',
+            'duration': 30,
+            'created_at': '2026-01-02T08:00:00.000',
+          });
+        },
+      ),
+    );
+    await old.close();
+
+    final helper = DatabaseHelper(path: path);
+    addTearDown(helper.close);
+
+    final profile = await ProfileService(helper).get();
+    expect(profile?.name, 'Ata');
+    expect(profile?.themeMode, isNull);
+    expect((await ActivityService(helper).getAll()).single.title, 'Old run');
+
+    await ProfileService(helper).saveThemeMode('dark');
+    final updated = await ProfileService(helper).get();
+    expect(updated?.themeMode, 'dark');
+    expect(updated?.name, 'Ata'); // other fields untouched
+    expect(updated?.fitnessGoal, 'Run 10k');
+  });
+
+  test('saveThemeMode works before a profile exists', () async {
+    final db = DatabaseHelper(path: inMemoryDatabasePath);
+    addTearDown(db.close);
+    await ProfileService(db).saveThemeMode('light');
+    expect((await ProfileService(db).get())?.themeMode, 'light');
   });
 }

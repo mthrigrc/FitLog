@@ -45,8 +45,8 @@ Lokasi database: `fitlog.db` (di Windows: `%APPDATA%\FitLog`).
 - **Statistik**: total aktivitas, total durasi, jumlah minggu ini dan bulan
   ini, diagram distribusi jenis aktivitas, dan grafik berat badan.
 - **Profil**: nama, tinggi badan, target kebugaran, dan informasi aplikasi.
-- **Tampilan**: Material 3 dengan tema terang dan gelap (mengikuti pengaturan
-  perangkat), serta tampilan kosong, memuat, dan galat yang jelas.
+- **Tampilan**: Material 3 dengan tema terang dan gelap. Pilihan Sistem / Terang / Gelap ada di tab Profil (bagian "Appearance") dan tersimpan di database.
+  Ada juga tampilan kosong, memuat, dan galat yang jelas.
 
 ## 3. Struktur Folder
 
@@ -55,6 +55,7 @@ lib/
 ├── main.dart                 titik masuk; menyiapkan SQLite di desktop
 ├── app/
 │   ├── app.dart              MaterialApp dan tema
+│   ├── theme_mode.dart       pilihan terang/gelap (disimpan di database)
 │   ├── main_screen.dart      5 tab dengan bottom navigation
 │   └── theme.dart            tema terang dan gelap
 ├── core/
@@ -109,6 +110,7 @@ erDiagram
         REAL height
         TEXT fitness_goal
         TEXT created_at
+        TEXT theme_mode
     }
 ```
 

@@ -26,4 +26,18 @@ class ProfileService {
     profile.toMap(),
     conflictAlgorithm: ConflictAlgorithm.replace,
   );
+
+  /// Stores only the light/dark choice, keeping the other profile fields.
+  Future<void> saveThemeMode(String mode) async {
+    final existing = await get();
+    await save(
+      UserProfile(
+        name: existing?.name,
+        height: existing?.height,
+        fitnessGoal: existing?.fitnessGoal,
+        createdAt: existing?.createdAt ?? DateTime.now(),
+        themeMode: mode,
+      ),
+    );
+  }
 }
